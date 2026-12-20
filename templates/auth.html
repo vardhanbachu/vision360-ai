@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}<h1>{{"Register your organization" if register else "Log in"}}</h1>
+<form method="post"><input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+{% if register %}<input name="org" placeholder="Organization" required><br>{% endif %}
+<input name="email" type="email" placeholder="Email" required><br><input name="password" type="password" placeholder="Password" required><br>
+<button>{{"Register" if register else "Log in"}}</button></form>
+<p><a href="{{'/login' if register else '/register'}}">{{"Log in instead" if register else "Register an organization"}}</a></p>{% endblock %}

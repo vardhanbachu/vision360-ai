@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block body %}<h1>{{current_user.org}}</h1>
+<div class="stats">{% for k,v in stats.items() %}<div>{{k}}<b>{{v}}</b></div>{% endfor %}</div>
+{% set token %}<input type="hidden" name="csrf_token" value="{{csrf_token()}}">{% endset %}
+{% if current_user.role!="client" %}<h2>Analyze an image or video</h2>
+<form method="post" action="/analyze" enctype="multipart/form-data">{{token}}<select name="site_id" required>{% for s in sites %}<option value="{{s.id}}">{{s.name}}</option>{% endfor %}</select>
+<input type="file" name="file" accept=".jpg,.jpeg,.png,.mp4" required><button>Analyze</button></form>{% if not sites %}<p>Add a site first.</p>{% endif %}{% endif %}
+{% if current_user.role in ["admin","manager"] %}<form method="post" action="/sites">{{token}}<input name="name" placeholder="New site name" required><button>Add site</button></form>{% endif %}
+{% if current_user.role=="admin" %}<h2>Add user</h2><form method="post" action="/users">{{token}}<input name="email" type="email" placeholder="Email" required>
+<input name="password" type="password" placeholder="Temporary password" required><select name="role">{% for r in roles %}<option>{{r}}</option>{% endfor %}</select>
+<select name="site_id"><option value="">Site (clients)</option>{% for s in sites %}<option value="{{s.id}}">{{s.name}}</option>{% endfor %}</select><button>Add user</button></form>{% endif %}
+<h2>Reports</h2><div class="scroll"><table><tr><th>File</th><th>Site</th><th>People</th><th>Non-compliant</th></tr>
+{% for a in items %}<tr><td><a href="/reports/{{a.id}}">{{a.filename}}</a></td><td>{{a.site.name}}</td><td>{{a.total}}</td><td>{{a.non_compliant}}</td></tr>{% else %}<tr><td colspan="4">No uploads yet.</td></tr>{% endfor %}</table></div>
+<h2>Incidents</h2><ul>{% for i in incidents %}<li><a href="/reports/{{i.analysis_id}}">{{i.title}}</a>, {{i.severity}}, {{i.status}}</li>{% else %}<li>No incidents.</li>{% endfor %}</ul>
+<h2>Notifications</h2><ul>{% for n in notes %}<li>{{n.message}} (email: {{n.email_status}})</li>{% else %}<li>None.</li>{% endfor %}</ul>{% endblock %}

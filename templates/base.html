@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VISION360 AI</title>
+<style>
+body{margin:0;background:#f7f8f6;color:#14231d;font:15px/1.5 system-ui,sans-serif}
+header{background:#123c2e;color:#fff;padding:12px 24px;display:flex;justify-content:space-between;border-bottom:5px solid #f2b705}
+header a{color:#fff;text-decoration:none;font-weight:700}main{max-width:1050px;margin:auto;padding:20px}
+.stats{display:flex;flex-wrap:wrap;gap:12px}.stats div{background:#fff;border:1px solid #dde3de;border-radius:8px;padding:12px 18px;flex:1}.stats b{display:block;font-size:26px}
+table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:8px;border-bottom:1px solid #dde3de;text-align:left}.scroll{overflow-x:auto}
+input,select,button{font:inherit;padding:8px;margin:3px 0;border:1px solid #bbc7bf;border-radius:6px}button{background:#123c2e;color:#fff;cursor:pointer}
+img{max-width:100%}.msg{background:#fff3cd;padding:10px}
+</style></head><body><header><a href="/">VISION360 AI</a>
+{% if current_user.is_authenticated %}<form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{csrf_token()}}">{{current_user.role}} <button>Log out</button></form>{% endif %}</header>
+<main>{% for m in get_flashed_messages() %}<p class="msg">{{m}}</p>{% endfor %}{% block body %}{% endblock %}</main></body></html>

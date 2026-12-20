@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block body %}<h1>Safety analysis: {{a.filename}}</h1><p>{{a.site.name}}, {{a.created.strftime("%d %b %Y %H:%M")}} UTC. Engine: {{a.engine}}</p>
+<div class="stats"><div>People<b>{{a.total}}</b></div><div>Compliant<b>{{a.compliant}}</b></div><div>Non-compliant<b>{{a.non_compliant}}</b></div><div>Uncertain<b>{{a.uncertain}}</b></div></div>
+<p>For video, counts come from the sampled frame with the most people. Smoking, zone and machinery hazards are not analyzed.</p>
+<p><a href="/reports/{{a.id}}.pdf">Download PDF</a></p><img src="/evidence/analysis/{{a.id}}" alt="Annotated evidence">
+{% for i in a.incidents %}<h3>{{i.title}} ({{i.severity}}, {{i.status}}) {{i.video_time}}</h3><img src="/evidence/incident/{{i.id}}" alt="Incident evidence"><pre>{{i.history}}</pre>
+{% if current_user.role in ["admin","manager","safety"] %}<form method="post" action="/incidents/{{i.id}}"><input type="hidden" name="csrf_token" value="{{csrf_token()}}">
+<select name="status">{% for s in ["Open","Under Review","Assigned","Resolved","Closed"] %}<option {{"selected" if s==i.status}}>{{s}}</option>{% endfor %}</select>
+<input name="comment" placeholder="Assignee, corrective action or comment"><button>Update incident</button></form>{% endif %}{% endfor %}{% endblock %}
