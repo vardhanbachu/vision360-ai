@@ -66,28 +66,68 @@ def _session(path):
         return _sessions[path]
 
 def yolo(img, path, conf=None):
-    """Run the YOLOv8 PPE model. Returns ([(label, [x, y, w, h], score)], class_names) in image pixels."""
+    """Run YOLOv8 PPE detection using direct 640x640 resizing."""
     conf = number("PPE_CONF", 0.5) if conf is None else conf
     net = _session(path)
+
     meta = net.get_modelmeta().custom_metadata_map
     if "names" not in meta:
         raise ValueError("The PPE model has no class names in its metadata")
-    names = {int(k): re.sub("[^a-z]", "", v.lower()) for k, v in ast.literal_eval(meta["names"]).items()}
-    canvas, scale = person_detector.letterbox(img, 640)
-    out = net.run(None, {net.get_inputs()[0].name: cv2.dnn.blobFromImage(canvas, 1 / 255, swapRB=True)})[0][0]
+
+    names = {
+        int(k): re.sub("[^a-z]", "", v.lower())
+        for k, v in ast.literal_eval(meta["names"]).items()
+    }
+
+    h, w = img.shape[:2]
+    resized = cv2.resize(img, (640, 640))
+    blob = cv2.dnn.blobFromImage(
+        resized, 1 / 255.0, (640, 640), swapRB=True, crop=False
+    )
+
+    out = net.run(None, {net.get_inputs()[0].name: blob})[0][0]
+
     if out.ndim != 2 or out.shape[0] != 4 + len(names):
-        raise ValueError("The PPE model must be a YOLOv8 detection export without built-in NMS")
+        raise ValueError(
+            "The PPE model must be a YOLOv8 detection export without built-in NMS"
+        )
+
     boxes, scores, ids = [], [], []
+
     for row in out.T:
         c = int(row[4:].argmax())
-        if row[4 + c] >= conf:
-            x, y, bw, bh = row[:4] / scale
-            boxes.append([int(x - bw / 2), int(y - bh / 2), int(bw), int(bh)]); scores.append(float(row[4 + c])); ids.append(c)
+        score = float(row[4 + c])
+
+        if score < conf:
+            continue
+
+        cx, cy, bw, bh = row[:4]
+
+        x1 = max(0, int((cx - bw / 2) * w / 640))
+        y1 = max(0, int((cy - bh / 2) * h / 640))
+        x2 = min(w, int((cx + bw / 2) * w / 640))
+        y2 = min(h, int((cy + bh / 2) * h / 640))
+
+        if x2 <= x1 or y2 <= y1:
+            continue
+
+        boxes.append([x1, y1, x2 - x1, y2 - y1])
+        scores.append(score)
+        ids.append(c)
+
     found = []
+
     for c in set(ids):
-        idx = [i for i, v in enumerate(ids) if v == c]
-        for k in person_detector.nms([boxes[i] for i in idx], [scores[i] for i in idx], 0.5):
+        idx = [i for i, value in enumerate(ids) if value == c]
+        keep = person_detector.nms(
+            [boxes[i] for i in idx],
+            [scores[i] for i in idx],
+            0.5
+        )
+
+        for k in keep:
             found.append((names[c], boxes[idx[k]], scores[idx[k]]))
+
     return found, list(names.values())
 
 def assign_ppe(people, found, supported):
